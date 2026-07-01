@@ -1,0 +1,67 @@
+version: '3.8'
+ 
+services:
+  db:
+    image: mysql:8.0
+    container_name: hotel_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: hotel
+      MYSQL_USER: hotel_user
+      MYSQL_PASSWORD: hotel_pass
+    volumes:
+      - ./database/hotel.sql:/docker-entrypoint-initdb.d/hotel.sql
+      - db_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - hotel_net
+ 
+  php_app:
+    build: .
+    container_name: hotel_php
+    restart: always
+    volumes:
+      - ./www:/var/www/html
+    depends_on:
+      - db
+    networks:
+      - hotel_net
+ 
+  nginx:
+    image: nginx:alpine
+    container_name: hotel_nginx
+    restart: always
+    ports:
+      - "8080:80"
+    volumes:
+      - ./www:/var/www/html
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - php_app
+    networks:
+      - hotel_net
+ 
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    container_name: hotel_phpmyadmin
+    restart: always
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: root
+    ports:
+      - "8081:80"
+    depends_on:
+      - db
+    networks:
+      - hotel_net
+ 
+volumes:
+  db_data:
+ 
+networks:
+  hotel_net:
+    driver: bridge
+ 
